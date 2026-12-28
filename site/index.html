@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>[[TODO: full name]] – DevOps engineer</title>
+  <meta name="description" content="DevOps engineer. This page is built with Terraform and shipped to AWS by GitHub Actions.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="intro">
+    <p class="role">[[TODO: role, e.g. DevOps engineer]]</p>
+    <h1>[[TODO: full name]]</h1>
+    <p class="lead">[[TODO: two or three sentences: what you do, what you are good at, what you are looking for]]</p>
+    <nav aria-label="Contacts">
+      <ul class="contacts">
+        <li>[[TODO: LinkedIn link]]</li>
+        <li>[[TODO: GitHub link]]</li>
+        <li>[[TODO: public email, optional]]</li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <section aria-labelledby="delivery">
+      <h2 id="delivery">How this page got here</h2>
+      <p>Nobody uploads files by hand. Every change goes through this pipeline, and Terraform owns every AWS resource behind it.</p>
+
+      <ol class="pipeline">
+        <li><strong>Pull request</strong><span>Lint, security scan and tests run first.</span></li>
+        <li><strong>Plan</strong><span>Terraform posts the exact AWS changes as a comment.</span></li>
+        <li class="gate"><strong>Approval</strong><span>The release waits for a person.</span></li>
+        <li><strong>Apply</strong><span>GitHub gets short-lived AWS access. No stored keys.</span></li>
+        <li><strong>Deploy</strong><span>A Python script syncs S3 and clears the CDN cache.</span></li>
+        <li><strong>Smoke test</strong><span>The live page is compared with the commit.</span></li>
+      </ol>
+
+      <dl class="decisions">
+        <div>
+          <dt>Private bucket</dt>
+          <dd>S3 blocks all public access. Only this CloudFront distribution can read the files.</dd>
+        </div>
+        <div>
+          <dt>Two IAM roles</dt>
+          <dd>Pull requests can read but not change anything. Only an approved release can write.</dd>
+        </div>
+        <div>
+          <dt>Locked remote state</dt>
+          <dd>Terraform state lives in a versioned bucket, so two runs cannot overwrite each other.</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section aria-labelledby="skills">
+      <h2 id="skills">Skills</h2>
+      <dl class="rows">
+        <div><dt>Cloud</dt><dd>[[TODO: cloud skills]]</dd></div>
+        <div><dt>Infrastructure as code</dt><dd>[[TODO: IaC skills]]</dd></div>
+        <div><dt>CI/CD</dt><dd>[[TODO: CI/CD skills]]</dd></div>
+        <div><dt>Scripting</dt><dd>[[TODO: scripting skills]]</dd></div>
+      </dl>
+    </section>
+
+    <section aria-labelledby="experience">
+      <h2 id="experience">Experience</h2>
+      <article>
+        <h3>[[TODO: position, company]]</h3>
+        <p class="period">[[TODO: dates]]</p>
+        <p>[[TODO: what you did and the result]]</p>
+      </article>
+    </section>
+  </main>
+
+  <footer>
+    <p>[[TODO: link to the source repository]]</p>
+  </footer>
+</body>
+</html>
