@@ -1,0 +1,15 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+tfplan*
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Local tooling
+.superpowers/
+.claude/settings.local.json
