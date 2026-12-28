@@ -1,0 +1,67 @@
+name: Checks
+
+# Shared by ci.yml and deploy.yml. Needs no access to AWS.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  terraform:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        stack: [infra/bootstrap, infra/site]
+    steps:
+      - uses: actions/checkout@SHA_CHECKOUT # v7.0.1
+      - uses: hashicorp/setup-terraform@SHA_SETUP_TERRAFORM # v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - name: Format
+        run: terraform -chdir=${{ matrix.stack }} fmt -check -diff -recursive
+      - name: Validate
+        run: |
+          terraform -chdir=${{ matrix.stack }} init -backend=false -input=false
+          terraform -chdir=${{ matrix.stack }} validate
+      - name: Test
+        run: terraform -chdir=${{ matrix.stack }} test
+
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@SHA_CHECKOUT # v7.0.1
+      - uses: terraform-linters/setup-tflint@SHA_SETUP_TFLINT # v6.3.2
+        with:
+          tflint_version: v0.66.0
+      - name: TFLint
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # avoids the anonymous API rate limit
+        run: |
+          tflint --init --config "$PWD/.tflint.hcl"
+          tflint --recursive --config "$PWD/.tflint.hcl"
+      - name: Checkov
+        run: pipx run checkov==3.4.16 --config-file .checkov.yaml
+
+  python:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@SHA_CHECKOUT # v7.0.1
+      - uses: actions/setup-python@SHA_SETUP_PYTHON # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest
+      - name: ShellCheck
+        run: shellcheck scripts/*.sh

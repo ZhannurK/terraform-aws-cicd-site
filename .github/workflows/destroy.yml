@@ -1,0 +1,48 @@
+name: Destroy
+
+# Removes the site stack. The state bucket and IAM roles stay: see the README.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type "destroy" to delete the site from AWS
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  destroy:
+    if: inputs.confirm == 'destroy'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@SHA_CHECKOUT # v7.0.1
+      - uses: hashicorp/setup-terraform@SHA_SETUP_TERRAFORM # v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@SHA_AWS_CREDENTIALS # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+      - name: Destroy
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+        run: |
+          terraform -chdir=infra/site init -input=false -backend-config="bucket=$TF_STATE_BUCKET"
+          terraform -chdir=infra/site destroy -input=false -auto-approve
