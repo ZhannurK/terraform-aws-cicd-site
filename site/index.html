@@ -3,22 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>[[TODO: full name]] – DevOps engineer</title>
-  <meta name="description" content="DevOps engineer. This page is built with Terraform and shipped to AWS by GitHub Actions.">
+  <title>Zhannur Kainedin – Cloud/DevOps engineer</title>
+  <meta name="description" content="Zhannur Kainedin, Cloud/DevOps engineer in Lublin, Poland. This page is built with Terraform and shipped to AWS by GitHub Actions.">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <header class="intro">
-    <p class="role">[[TODO: role, e.g. DevOps engineer]]</p>
-    <h1>[[TODO: full name]]</h1>
-    <p class="lead">[[TODO: two or three sentences: what you do, what you are good at, what you are looking for]]</p>
+    <p class="role">Cloud/DevOps engineer in Lublin, Poland</p>
+    <h1>Zhannur Kainedin</h1>
+    <p class="lead">2+ years of hands-on AWS work: infrastructure as code, CI/CD and Kubernetes, plus backend development in Python. Open to full-time or part-time roles in Lublin, Warsaw or remote.</p>
     <nav aria-label="Contacts">
       <ul class="contacts">
-        <li>[[TODO: LinkedIn link]]</li>
-        <li>[[TODO: GitHub link]]</li>
-        <li>[[TODO: public email, optional]]</li>
+        <li><a href="https://www.linkedin.com/in/zhannur-kainedin-a0b643357">LinkedIn</a></li>
       </ul>
     </nav>
   </header>
@@ -53,23 +51,71 @@
       </dl>
     </section>
 
-    <section aria-labelledby="skills">
-      <h2 id="skills">Skills</h2>
-      <dl class="rows">
-        <div><dt>Cloud</dt><dd>[[TODO: cloud skills]]</dd></div>
-        <div><dt>Infrastructure as code</dt><dd>[[TODO: IaC skills]]</dd></div>
-        <div><dt>CI/CD</dt><dd>[[TODO: CI/CD skills]]</dd></div>
-        <div><dt>Scripting</dt><dd>[[TODO: scripting skills]]</dd></div>
-      </dl>
-    </section>
-
     <section aria-labelledby="experience">
       <h2 id="experience">Experience</h2>
       <article>
-        <h3>[[TODO: position, company]]</h3>
-        <p class="period">[[TODO: dates]]</p>
-        <p>[[TODO: what you did and the result]]</p>
+        <h3>Cloud/DevOps engineer, qCloudy (AWS Partner)</h3>
+        <p class="period">Jun 2024 – Aug 2026, remote</p>
+        <ul>
+          <li>Worked across 5 client AWS accounts with 15 environments, and built the infrastructure for 2 of them from scratch with Pulumi: VPC, EKS, ECS, Lambda, API Gateway, RDS/Aurora, DynamoDB and S3.</li>
+          <li>Remediated 100+ findings from Prowler and Amazon Inspector in a client account, with the fixes kept in code to prevent drift.</li>
+          <li>Maintained GitLab CI/CD pipelines and shipped releases to Amazon EKS several times a week for a client with 15+ microservices.</li>
+          <li>Traced a failing EKS deployment to a config file loaded at import time, and its failed rollback to ECR rules that deleted the previous image. Fixed the code, the retention policy and the release timeouts.</li>
+          <li>Analyzed AWS billing and prepared the cost breakdowns that guided optimization.</li>
+        </ul>
       </article>
+    </section>
+
+    <section aria-labelledby="projects">
+      <h2 id="projects">Projects</h2>
+      <article>
+        <h3><a href="https://qcrm.app">qCRM</a>, multi-tenant SaaS CRM</h3>
+        <p class="period">May 2026 – present. FastAPI, Vue 3, PostgreSQL, GitLab CI/CD, Docker</p>
+        <ul>
+          <li>Moved CI/CD from GitHub Actions to GitLab CI, where 1,500+ backend tests run in about 90 seconds.</li>
+          <li>Built releases with a database dump before each deploy, health checks and automatic rollback.</li>
+          <li>Replaced nightly dumps, which risked up to 24 hours of data, with WAL-G point-in-time recovery.</li>
+        </ul>
+      </article>
+      <article>
+        <h3>Born Nomad, website and Self AI learning platform</h3>
+        <p class="period">May 2026 – present. Nuxt, FastAPI, PostgreSQL, OpenStack, Pulumi, Ansible</p>
+        <ul>
+          <li>Defined the cloud infrastructure with Pulumi and Ansible, and halved production compute cost.</li>
+          <li>Built a 4-stage GitLab pipeline with secret scanning, backups, migrations and automatic rollback.</li>
+          <li>Shipped a Telegram Mini App from first commit to production in 6 days.</li>
+        </ul>
+      </article>
+      <article>
+        <h3>DAKTO, AI platform for police workflows</h3>
+        <p class="period">Oct 2025 – Jun 2026. Diploma thesis, co-author. Flask, React Native, OpenCV, Yandex Cloud, Docker</p>
+        <ul>
+          <li>Co-developed a web and mobile platform that turns interrogation recordings into structured protocols.</li>
+          <li>Deployed it with Docker and Nginx, with access control for 4 roles and a tamper-evident audit log.</li>
+        </ul>
+      </article>
+    </section>
+
+    <section aria-labelledby="skills">
+      <h2 id="skills">Skills</h2>
+      <dl class="rows">
+        <div><dt>AWS</dt><dd>EC2, Lambda, ECS, EKS, S3, RDS, DynamoDB, VPC, CloudFront, Route 53, API Gateway, IAM, KMS, Secrets Manager, WAF</dd></div>
+        <div><dt>Infrastructure as code</dt><dd>Pulumi (TypeScript), Ansible</dd></div>
+        <div><dt>Containers</dt><dd>Docker, Docker Compose, Kubernetes (EKS)</dd></div>
+        <div><dt>CI/CD and security</dt><dd>GitLab CI/CD, GitHub Actions, gitleaks, Prowler, Amazon Inspector</dd></div>
+        <div><dt>Languages and backend</dt><dd>Python, TypeScript, SQL, FastAPI, PostgreSQL, Redis</dd></div>
+        <div><dt>Operations</dt><dd>Linux, Nginx, Prometheus, Grafana, OpenStack, Yandex Cloud</dd></div>
+      </dl>
+    </section>
+
+    <section aria-labelledby="education">
+      <h2 id="education">Education and certifications</h2>
+      <dl class="rows">
+        <div><dt>Oct 2026 – Jul 2028 (expected)</dt><dd>Master’s degree, IT Cybersecurity. Maria Curie-Skłodowska University, Lublin</dd></div>
+        <div><dt>Sep 2023 – Jun 2026</dt><dd>Bachelor’s degree, Software Engineering. Astana IT University, Astana</dd></div>
+        <div><dt>Certifications</dt><dd>AWS Certified Cloud Practitioner (Nov 2025), AWS Certified AI Practitioner (Dec 2025), CCNA: Introduction to Networks (Nov 2025)</dd></div>
+        <div><dt>Spoken languages</dt><dd>Kazakh (native), Russian (fluent), English (C1), Polish (A1)</dd></div>
+      </dl>
     </section>
   </main>
 

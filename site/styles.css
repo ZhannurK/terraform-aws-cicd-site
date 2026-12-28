@@ -195,6 +195,24 @@ dt {
   color: var(--muted);
 }
 
+article + article {
+  margin-top: 2.5rem;
+}
+
+article ul {
+  max-width: 68ch;
+  margin: 0.9rem 0 0;
+  padding-left: 1.2rem;
+}
+
+article li + li {
+  margin-top: 0.4rem;
+}
+
+article li::marker {
+  color: var(--accent);
+}
+
 footer {
   margin-top: clamp(3.5rem, 9vw, 6rem);
   padding-top: 1.5rem;
