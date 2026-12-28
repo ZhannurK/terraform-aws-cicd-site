@@ -14,7 +14,7 @@
 
 - Terraform `~> 1.17`, provider `hashicorp/aws` `~> 6.75`, Python 3.13, регион `us-east-1`.
 - `project_name = "devops-portfolio"`: префикс имён всех ресурсов и тег `Project`.
-- Профиль AWS `default`. Профиль `remoteam` не использовать нигде.
+- Профиль AWS `default`, другие профили не использовать.
 - В репозитории нет ключей, state-файлов, `*.tfvars`, ID аккаунта и email.
 - `.terraform.lock.hcl` коммитится с хешами для `windows_amd64` и `linux_amd64`.
 - Actions закреплены полным SHA с версией в комментарии: checkout v7.0.1, setup-python v7.1.0, setup-terraform v4.0.1, configure-aws-credentials v6.3.3, setup-tflint v6.3.2.
