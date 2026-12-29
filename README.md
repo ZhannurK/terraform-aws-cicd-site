@@ -3,24 +3,78 @@
 A CV site where every AWS resource is code and every release goes through a pipeline.
 It solves a common problem: sites uploaded by hand, from public buckets, with long-lived AWS keys in CI.
 
-[[TODO: live URL and a screenshot of the pipeline]]
+[![Deploy](https://github.com/ZhannurK/terraform-aws-cicd-site/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/ZhannurK/terraform-aws-cicd-site/actions/workflows/deploy.yml)
+
+**Live site:** <https://d9bddom4xz3ns.cloudfront.net>
+
+**See it work:** [a pull request with its Terraform plan](https://github.com/ZhannurK/terraform-aws-cicd-site/pull/1) and [the release it led to](https://github.com/ZhannurK/terraform-aws-cicd-site/actions/runs/52637498915)
 
 ## How it works
 
+A laptop creates the foundation once. After that only GitHub Actions changes AWS,
+and visitors reach only CloudFront.
+
 ```mermaid
 flowchart LR
+  L[Laptop<br>bootstrap.sh, once]
+  V((Visitor))
   subgraph GitHub
-    PR[Pull request] --> C[Checks] --> P[terraform plan<br>as a comment]
-    M[Merge to main] --> C2[Checks and plan] --> A{Approval} --> D[terraform apply<br>upload<br>smoke test]
+    R[Repository] --> A[GitHub Actions] --> E{production<br>approval}
   end
   subgraph AWS
-    CF[CloudFront] -->|signed requests| S3[(Private S3 bucket)]
-    ST[(Terraform state)]
+    subgraph B[infra/bootstrap]
+      O[OIDC provider<br>and two IAM roles]
+      ST[(Terraform state)]
+      BU[Budget alerts]
+    end
+    subgraph S[infra/site]
+      CF[CloudFront] -->|signed requests| S3[(Private S3 bucket)]
+    end
   end
-  P -. read-only role .-> ST
-  D -. deploy role .-> CF
-  D -. deploy role .-> S3
-  V((Visitor)) -->|HTTPS| CF
+  L --> B
+  A -->|short-lived credentials| O
+  A -->|reads| ST
+  E -->|deploys| S
+  V -->|HTTPS| CF
+```
+
+### Pipelines
+
+`deploy.yml` and `destroy.yml` share a concurrency group, so only one of them can change AWS at a time.
+Orange steps change AWS.
+
+```mermaid
+flowchart TB
+  subgraph destroy[destroy.yml]
+    direction TB
+    x1([Manual run,<br>type destroy]) --> x2{Approval} --> x3[terraform destroy<br>infra/site only]
+  end
+  subgraph deploy[deploy.yml]
+    direction TB
+    d1([Push to main]) --> d2[Checks] & d3[terraform plan]
+    d2 & d3 --> d4{Approval} --> d5[terraform apply] --> d6[deploy.py<br>upload, clear the cache] --> d7[smoke_test.py]
+  end
+  subgraph ci[ci.yml]
+    direction TB
+    c1([Pull request]) --> c2[Checks] --> c3[terraform plan] --> c4[Plan as a comment]
+  end
+  classDef write fill:#f0997b,stroke:#993c1d,color:#4a1b0c
+  class d5,d6,x3 write
+```
+
+A real release, from the merge to the live site:
+
+[![Release graph on GitHub: checks and plan passed, then deploy](docs/pipeline.png)](https://github.com/ZhannurK/terraform-aws-cicd-site/actions/runs/52637498915)
+
+### Access
+
+GitHub stores no AWS keys. IAM reads the `sub` claim of the job's token and decides which role it may take.
+
+```mermaid
+flowchart LR
+  j1[Plan job<br>pull request or main] --> r1[Role: plan] -->|read| t1[State and<br>resource settings]
+  j2[Deploy or destroy job<br>production environment] --> r2[Role: deploy] -->|read and write| t2[State, S3, CloudFront]
+  cf[CloudFront<br>this distribution only] --> oac[Origin Access Control] -->|read| t3[Site files in S3]
 ```
 
 ## Decisions
