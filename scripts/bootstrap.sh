@@ -46,11 +46,12 @@ terraform -chdir="$stack" init -input=false >/dev/null
 
 # AWS allows one GitHub provider per account. Reuse a foreign one, but keep
 # managing our own: switching it off on a second run would delete it.
+# A reused provider is in the state too, as "data.aws_iam_...", hence the ^.
 providers="$(aws iam list-open-id-connect-providers --query 'OpenIDConnectProviderList[].Arn' --output text)"
-managed="$(terraform -chdir="$stack" state list 2>/dev/null || true)"
+managed="$(terraform -chdir="$stack" state list 2>/dev/null |
+  grep '^aws_iam_openid_connect_provider\.github' || true)"
 export TF_VAR_create_oidc_provider=true
-if [[ "$providers" == *token.actions.githubusercontent.com* &&
-  "$managed" != *aws_iam_openid_connect_provider.github* ]]; then
+if [[ "$providers" == *token.actions.githubusercontent.com* && -z "$managed" ]]; then
   export TF_VAR_create_oidc_provider=false
   echo "Reusing the GitHub OIDC provider that is already in the account"
 fi
