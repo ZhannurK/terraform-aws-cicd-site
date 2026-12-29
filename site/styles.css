@@ -1,0 +1,247 @@
+:root {
+  --paper: #f4f7f4;
+  --ink: #15211b;
+  --muted: #51625a;
+  --line: #c9d4cd;
+  --accent: #0b6e4f;
+  --gate: #a85a00;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #101714;
+    --ink: #e5ece7;
+    --muted: #9fb0a7;
+    --line: #2f3d36;
+    --accent: #62d2a4;
+    --gate: #f0ab4e;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0 auto;
+  max-width: 68rem;
+  padding: clamp(2rem, 6vw, 5rem) clamp(1.25rem, 5vw, 3rem);
+  background: var(--paper);
+  color: var(--ink);
+  font: 1.0625rem/1.6 "Segoe UI", system-ui, -apple-system, sans-serif;
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3,
+.pipeline strong,
+dt {
+  font-family: Bahnschrift, "DIN Alternate", "Segoe UI", system-ui, sans-serif;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2.5rem, 8vw, 4.75rem);
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  margin: 0 0 1rem;
+  font-size: clamp(1.6rem, 4vw, 2.1rem);
+}
+
+h3 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+p {
+  max-width: 62ch;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 0.2em;
+}
+
+a:focus-visible {
+  outline: 3px solid var(--gate);
+  outline-offset: 3px;
+}
+
+section {
+  margin-top: clamp(3.5rem, 9vw, 6rem);
+}
+
+.role {
+  margin: 0 0 0.75rem;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.lead {
+  margin: 1.25rem 0 0;
+  font-size: 1.25rem;
+}
+
+.contacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.75rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Pipeline: one track with a stop per stage; the approval gate stands out. */
+.pipeline {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin: 2.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pipeline li {
+  position: relative;
+  padding-top: 2.25rem;
+}
+
+.pipeline li::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.pipeline li::after {
+  content: "";
+  position: absolute;
+  top: 0.5rem;
+  left: 0;
+  width: calc(100% + 1.25rem);
+  height: 2px;
+  background: var(--accent);
+}
+
+.pipeline li:last-child::after {
+  content: none;
+}
+
+.pipeline .gate::before {
+  border: 4px solid var(--gate);
+  background: var(--paper);
+}
+
+.pipeline .gate strong {
+  color: var(--gate);
+}
+
+.pipeline strong,
+.pipeline span {
+  display: block;
+}
+
+.pipeline span {
+  margin-top: 0.35rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+dl,
+dd {
+  margin: 0;
+}
+
+dt {
+  font-weight: 700;
+}
+
+.decisions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem 2rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.decisions dd {
+  margin-top: 0.35rem;
+  color: var(--muted);
+}
+
+.rows div {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr);
+  gap: 0.25rem 2rem;
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.period {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+}
+
+article + article {
+  margin-top: 2.5rem;
+}
+
+article ul {
+  max-width: 68ch;
+  margin: 0.9rem 0 0;
+  padding-left: 1.2rem;
+}
+
+article li + li {
+  margin-top: 0.4rem;
+}
+
+article li::marker {
+  color: var(--accent);
+}
+
+footer {
+  margin-top: clamp(3.5rem, 9vw, 6rem);
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 56rem) {
+  .pipeline {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .pipeline li {
+    padding: 0 0 1.75rem 2.25rem;
+  }
+
+  .pipeline li::before {
+    top: 0.1rem;
+  }
+
+  .pipeline li::after {
+    top: 0.5rem;
+    left: 0.5rem;
+    width: 2px;
+    height: 100%;
+  }
+
+  .decisions,
+  .rows div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

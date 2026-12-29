@@ -1,0 +1,35 @@
+directory:
+  - infra
+framework:
+  - terraform
+compact: true
+quiet: true
+
+# Every exception needs a reason.
+skip-check:
+  # The site uses the free *.cloudfront.net address. Its shared certificate
+  # comes with a fixed TLS policy, so a stricter one needs a custom domain.
+  - CKV_AWS_174
+  - CKV2_AWS_42
+  # HSTS is on for a year. "preload" only makes sense for a domain we own.
+  - CKV_AWS_259
+  # WAF is billed monthly, and a static site has no input to attack.
+  - CKV_AWS_68
+  - CKV2_AWS_47
+  # A public CV should open in every country.
+  - CKV_AWS_374
+  # The files are in git and a deploy restores them, so a second origin,
+  # replication and version cleanup are not worth their cost.
+  - CKV_AWS_310
+  - CKV_AWS_144
+  - CKV2_AWS_61
+  # Access logs would store visitor IP addresses that nobody reads.
+  - CKV_AWS_86
+  - CKV_AWS_18
+  # Nothing reacts to uploads.
+  - CKV2_AWS_62
+  # AES256 is on. A customer-managed KMS key is billed monthly.
+  - CKV_AWS_145
+  # CloudFront IDs are unknown before the first apply, and the list actions
+  # accept only "*".
+  - CKV_AWS_355
