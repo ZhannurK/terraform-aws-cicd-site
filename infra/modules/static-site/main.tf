@@ -1,7 +1,7 @@
 # ---------- Private bucket ----------
 
 resource "aws_s3_bucket" "site" {
-  bucket_prefix = "${var.project_name}-site-"
+  bucket_prefix = "${var.name_prefix}-site-"
 
   # Every file can be uploaded again from git, so destroy may empty the bucket
   # and old versions are not kept.
@@ -79,7 +79,7 @@ locals {
 }
 
 resource "aws_cloudfront_origin_access_control" "site" {
-  name                              = "${var.project_name}-site"
+  name                              = "${var.name_prefix}-site"
   description                       = "Lets CloudFront sign its requests to the site bucket"
   origin_access_control_origin_type = "s3"
   signing_behavior                  = "always"
@@ -91,7 +91,7 @@ data "aws_cloudfront_cache_policy" "optimized" {
 }
 
 resource "aws_cloudfront_response_headers_policy" "site" {
-  name    = "${var.project_name}-security-headers"
+  name    = "${var.name_prefix}-security-headers"
   comment = "Security headers for the static site"
 
   security_headers_config {
@@ -130,7 +130,7 @@ resource "aws_cloudfront_response_headers_policy" "site" {
 }
 
 resource "aws_cloudfront_distribution" "site" {
-  comment             = "${var.project_name} static site"
+  comment             = "${var.name_prefix} static site"
   enabled             = true
   is_ipv6_enabled     = true
   http_version        = "http2and3"

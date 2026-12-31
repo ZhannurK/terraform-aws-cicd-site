@@ -5,7 +5,7 @@ variable "aws_region" {
 }
 
 variable "project_name" {
-  description = "Prefix for resource names. Must match the site stack."
+  description = "Prefix for resource names. Must match the stacks in infra/envs."
   type        = string
   default     = "devops-portfolio"
 }

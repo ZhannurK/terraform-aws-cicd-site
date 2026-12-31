@@ -42,10 +42,13 @@ jobs:
         env:
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
         run: |
-          terraform -chdir=infra/site init -input=false -backend-config="bucket=$TF_STATE_BUCKET"
-          # No lock: this role cannot write to the state bucket.
-          terraform -chdir=infra/site plan -input=false -lock=false -out=tfplan
-          terraform -chdir=infra/site show -no-color tfplan | python3 -m scripts.format_plan > comment.md
+          for name in dev prod; do
+            stack="infra/envs/$name"
+            terraform -chdir="$stack" init -input=false -backend-config="bucket=$TF_STATE_BUCKET"
+            # No lock: this role cannot write to the state bucket.
+            terraform -chdir="$stack" plan -input=false -lock=false -out=tfplan
+            terraform -chdir="$stack" show -no-color tfplan | python3 -m scripts.format_plan --title "$name" >> comment.md
+          done
       - name: Comment on the pull request
         env:
           GH_TOKEN: ${{ github.token }}

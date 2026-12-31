@@ -42,17 +42,62 @@ run "plan_role_trusts_only_pull_requests_and_main" {
   }
 }
 
-run "deploy_role_trusts_only_the_production_environment" {
+run "each_deploy_role_trusts_only_its_own_environment" {
   assert {
-    condition = jsondecode(aws_iam_role.deploy.assume_role_policy).Statement[0].Condition == {
-      StringEquals = {
-        "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-        "token.actions.githubusercontent.com:sub" = [
-          "repo:octo-org@123456/octo-repo@456789:environment:production",
-        ]
+    condition = {
+      for env, role in aws_iam_role.deploy :
+      env => jsondecode(role.assume_role_policy).Statement[0].Condition
+      } == {
+      dev = {
+        StringEquals = {
+          "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
+          "token.actions.githubusercontent.com:sub" = [
+            "repo:octo-org@123456/octo-repo@456789:environment:dev",
+          ]
+        }
+      }
+      prod = {
+        StringEquals = {
+          "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
+          "token.actions.githubusercontent.com:sub" = [
+            "repo:octo-org@123456/octo-repo@456789:environment:production",
+          ]
+        }
       }
     }
-    error_message = "The deploy role must trust only the production environment."
+    error_message = "A deploy role must trust exactly one GitHub environment."
+  }
+
+  assert {
+    condition     = aws_iam_role.deploy["prod"].name == "devops-portfolio-deploy"
+    error_message = "Renaming the production role would break the ARN saved on GitHub."
+  }
+}
+
+run "deploy_roles_reach_only_their_own_buckets_and_state" {
+  assert {
+    condition = {
+      for env, policy in aws_iam_role_policy.deploy : env => toset([
+        for arn in flatten([for s in jsondecode(policy.policy).Statement : s.Resource]) : arn
+        if arn != "*"
+      ])
+      } == {
+      dev = toset([
+        "arn:aws:s3:::devops-portfolio-tfstate-test",
+        "arn:aws:s3:::devops-portfolio-tfstate-test/site-dev/terraform.tfstate",
+        "arn:aws:s3:::devops-portfolio-tfstate-test/site-dev/terraform.tfstate.tflock",
+        "arn:aws:s3:::devops-portfolio-dev-site-*",
+        "arn:aws:s3:::devops-portfolio-dev-site-*/*",
+      ])
+      prod = toset([
+        "arn:aws:s3:::devops-portfolio-tfstate-test",
+        "arn:aws:s3:::devops-portfolio-tfstate-test/site/terraform.tfstate",
+        "arn:aws:s3:::devops-portfolio-tfstate-test/site/terraform.tfstate.tflock",
+        "arn:aws:s3:::devops-portfolio-site-*",
+        "arn:aws:s3:::devops-portfolio-site-*/*",
+      ])
+    }
+    error_message = "A deploy role must not reach the files or the state of the other environment."
   }
 }
 
@@ -67,14 +112,16 @@ run "plan_role_cannot_write" {
   }
 }
 
-run "deploy_role_has_no_service_wide_wildcards" {
+run "deploy_roles_have_no_service_wide_wildcards" {
   assert {
     condition = alltrue(flatten([
-      for s in jsondecode(aws_iam_role_policy.deploy.policy).Statement : [
-        for a in s.Action : !contains(["*", "s3:*", "cloudfront:*", "iam:*"], a)
+      for policy in aws_iam_role_policy.deploy : [
+        for s in jsondecode(policy.policy).Statement : [
+          for a in s.Action : !contains(["*", "s3:*", "cloudfront:*", "iam:*"], a)
+        ]
       ]
     ]))
-    error_message = "The deploy role must list its actions."
+    error_message = "The deploy roles must list their actions."
   }
 }
 
@@ -104,7 +151,7 @@ run "reuses_an_existing_oidc_provider" {
   }
 
   assert {
-    condition     = jsondecode(aws_iam_role.deploy.assume_role_policy).Statement[0].Principal.Federated == "arn:aws:iam::000000000000:oidc-provider/existing"
+    condition     = jsondecode(aws_iam_role.deploy["prod"].assume_role_policy).Statement[0].Principal.Federated == "arn:aws:iam::000000000000:oidc-provider/existing"
     error_message = "Roles must trust the existing provider."
   }
 }

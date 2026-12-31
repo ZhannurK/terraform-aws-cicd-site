@@ -10,6 +10,7 @@ terraform {
 
   # The bucket name is passed at init time:
   #   terraform init -backend-config="bucket=<state bucket>"
+  # The key must match infra/bootstrap/main.tf.
   backend "s3" {
     key          = "site/terraform.tfstate"
     region       = "us-east-1"
@@ -19,13 +20,14 @@ terraform {
 }
 
 provider "aws" {
-  region = var.aws_region
+  region = "us-east-1"
 
   default_tags {
     tags = {
-      Project   = var.project_name
-      ManagedBy = "terraform"
-      Stack     = "site"
+      Project     = "devops-portfolio"
+      Environment = "prod"
+      ManagedBy   = "terraform"
+      Stack       = "site"
     }
   }
 }

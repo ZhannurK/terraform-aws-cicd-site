@@ -16,6 +16,10 @@ mock_provider "aws" {
   }
 }
 
+variables {
+  name_prefix = "devops-portfolio"
+}
+
 run "bucket_is_private" {
   assert {
     condition = alltrue([

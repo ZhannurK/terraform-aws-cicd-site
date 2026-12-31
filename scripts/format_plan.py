@@ -1,17 +1,19 @@
 """Turn `terraform plan` output into a pull request comment.
 
 Usage:
-    terraform show -no-color tfplan | python -m scripts.format_plan > comment.md
+    terraform show -no-color tfplan | python -m scripts.format_plan --title dev > comment.md
 """
 
+import argparse
 import re
 import sys
 
 ACCOUNT_ID = re.compile(r"(?<!\d)\d{12}(?!\d)")
 # Longer than any fence Terraform prints, so the plan cannot close the block.
 FENCE = "````"
-# GitHub rejects comments over 65536 characters.
-COMMENT_LIMIT = 60_000
+# GitHub rejects comments over 65536 characters, and one comment holds the plans
+# of both environments.
+COMMENT_LIMIT = 30_000
 
 
 def redact(text: str) -> str:
@@ -19,9 +21,10 @@ def redact(text: str) -> str:
     return ACCOUNT_ID.sub("<account-id>", text)
 
 
-def render_comment(plan_text: str, limit: int = COMMENT_LIMIT) -> str:
+def render_comment(plan_text: str, title: str = "", limit: int = COMMENT_LIMIT) -> str:
     plan = redact(plan_text).strip()
-    header = f"### Terraform plan\n\n{FENCE}\n"
+    heading = f"Terraform plan: {title}" if title else "Terraform plan"
+    header = f"### {heading}\n\n{FENCE}\n"
     footer = f"\n{FENCE}\n"
     room = limit - len(header) - len(footer)
     if len(plan) > room:
@@ -31,8 +34,11 @@ def render_comment(plan_text: str, limit: int = COMMENT_LIMIT) -> str:
     return header + plan + footer
 
 
-def main() -> int:
-    sys.stdout.write(render_comment(sys.stdin.read()))
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--title", default="", help="environment name for the heading")
+    args = parser.parse_args(argv)
+    sys.stdout.write(render_comment(sys.stdin.read(), title=args.title))
     return 0
 
 

@@ -77,7 +77,13 @@ Add these as repository variables on GitHub
 
 TF_STATE_BUCKET=$(terraform -chdir="$stack" output -raw state_bucket)
 AWS_PLAN_ROLE_ARN=$(terraform -chdir="$stack" output -raw plan_role_arn)
-AWS_DEPLOY_ROLE_ARN=$(terraform -chdir="$stack" output -raw deploy_role_arn)
+
+Add this one as an environment variable, with its own value in each environment
+(Settings > Environments > dev or production > Environment variables):
+
+AWS_DEPLOY_ROLE_ARN
+  dev:        $(terraform -chdir="$stack" output -raw dev_deploy_role_arn)
+  production: $(terraform -chdir="$stack" output -raw prod_deploy_role_arn)
 
 Keep $stack/terraform.tfstate: it is the only record of this stack and is not in git.
 EOF

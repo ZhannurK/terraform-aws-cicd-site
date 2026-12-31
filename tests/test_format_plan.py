@@ -19,10 +19,19 @@ def test_short_plan_is_kept_whole():
     assert "truncated" not in comment
 
 
+def test_title_names_the_environment():
+    assert render_comment("No changes.", title="dev").startswith("### Terraform plan: dev\n")
+    assert render_comment("No changes.").startswith("### Terraform plan\n")
+
+
+def test_two_long_plans_fit_into_one_github_comment():
+    both = [render_comment("x" * 100_000, title=name) for name in ("dev", "prod")]
+    assert len("".join(both)) <= 65_536
+
+
 def test_long_plan_is_truncated_and_keeps_the_summary():
     plan = "x" * 100_000 + "\nPlan: 1 to add, 0 to change, 0 to destroy."
     comment = render_comment(plan)
-    assert len(comment) <= 60_000
     assert "truncated" in comment
     assert "Plan: 1 to add" in comment
 
@@ -40,5 +49,7 @@ def test_account_id_is_redacted_in_the_comment():
 
 def test_cli_reads_stdin_and_writes_stdout(monkeypatch, capsys):
     monkeypatch.setattr("sys.stdin", io.StringIO("No changes."))
-    assert format_plan.main() == 0
-    assert "No changes." in capsys.readouterr().out
+    assert format_plan.main(["--title", "dev"]) == 0
+    out = capsys.readouterr().out
+    assert "### Terraform plan: dev" in out
+    assert "No changes." in out
