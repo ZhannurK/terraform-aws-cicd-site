@@ -77,6 +77,35 @@ flowchart LR
   cf[CloudFront<br>this distribution only] --> oac[Origin Access Control] -->|read| t3[Site files in S3]
 ```
 
+## Why these services
+
+Each service has to solve a problem that this site really has.
+
+| Service | Problem it solves | Without it |
+|---|---|---|
+| S3 | Stores the files | A server to run, patch and pay for |
+| CloudFront | HTTPS, security headers and a private bucket | An S3 website works only over HTTP and needs a public bucket |
+| IAM with GitHub OIDC | Lets the pipeline into AWS | Long-lived AWS keys stored in GitHub |
+| S3 bucket for Terraform state | Every run sees the same state | State on one laptop, so CI could not deploy |
+| AWS Budgets | Sends an email when costs grow | A surprise on the monthly bill |
+
+**Is CloudFront overkill?** For speed, yes: the whole site is about 12 KB. It is here for HTTPS and
+for keeping the bucket private, and at this traffic it costs nothing.
+
+**Is AWS overkill?** For a CV alone, yes: GitHub Pages would host it for free with far less work.
+The point of this project is to show the infrastructure and the release process around the site.
+
+### Left out on purpose
+
+| Not used | Why | Saves |
+|---|---|---|
+| WAF | A static site has no forms, logins or database to attack | 5 USD a month, plus 1 USD per rule |
+| Customer-managed KMS key | Files are public and already encrypted with AES256 | 1 USD a month per key |
+| Versioning of the site bucket | Git keeps the history, and reverting a commit restores any version | Old copies piling up |
+| DynamoDB table for locking | Terraform can lock the state with a file in S3 | One more resource |
+| Access logs | Nobody would read them, and they store visitor IP addresses | Storage |
+| Custom domain | The CloudFront address is enough here | A yearly domain fee |
+
 ## Decisions
 
 | Decision | Why |
@@ -87,6 +116,19 @@ flowchart LR
 | State in S3 with a lock file | Runs cannot overwrite each other, and no DynamoDB table is needed |
 | Actions pinned to commit SHAs | A moved tag cannot change what runs in the pipeline |
 | Budget in the bootstrap stack | The alert email never reaches public CI logs |
+
+## What was hard with Terraform
+
+- **State needs a bucket, and the bucket needs Terraform.** A small bootstrap stack with local state
+  creates the bucket once. Everything else uses remote state.
+- **An AWS account can have only one GitHub OIDC provider.** `bootstrap.sh` looks for an existing one
+  and reuses it. It also checks the state for a provider of its own, so a second run does not delete it.
+- **The bucket and CloudFront need each other.** CloudFront needs the bucket address, and the bucket policy needs
+  the CloudFront ARN. The policy is a separate resource, so Terraform can create them in order.
+- **S3 answers 403, not 404, for a missing file,** because CloudFront is not allowed to list the bucket.
+  CloudFront turns that answer into a normal 404 page.
+- **The plan role cannot lock the state,** because a lock is a write. Plans run with `-lock=false`,
+  and only the deploy job takes the lock.
 
 ## Repository
 
@@ -133,8 +175,37 @@ The tests use mocks, so they need no AWS account.
 
 ## Cost
 
-There are no servers. S3 and CloudFront bill by storage and traffic, which for a personal page is close to zero.
-The bootstrap stack sends an email when monthly spending passes 80% of 5 USD. It is an alert, not a hard limit.
+The estimate for 1,000 visits a month is less than one cent. Prices are for `us-east-1`, checked in December 2026.
+
+| What | Price | This project |
+|---|---|---|
+| CloudFront traffic | First 1 TB a month is free, then from 0.085 USD per GB | Free |
+| CloudFront requests | First 10 million a month are free, then from 0.01 USD per 10,000 | Free |
+| Cache invalidation | First 1,000 paths a month are free, then 0.005 USD each | One path per release |
+| S3 to CloudFront traffic | Free | Free |
+| S3 storage | 0.023 USD per GB a month | About 12 KB, plus the state file |
+| S3 uploads | 0.005 USD per 1,000 | Four files per release |
+| S3 reads | 0.004 USD per 10,000 | About one per visit: the home page is always checked for a new version |
+| IAM, OIDC, budget alerts | Free | Free |
+
+**When would it start to cost money?** One visit loads three files, so the free requests cover about
+3 million visits a month. By then S3 reads would cost about 1 USD, and each extra million CloudFront requests
+would add about 1 USD more.
+
+**What keeps it low:**
+
+- no servers, so nothing is billed while nobody visits;
+- CloudFront caches styles and images for an hour, so most of them never reach S3;
+- `PriceClass_100` uses only the cheapest CloudFront locations. This matters only above the free tier;
+- a budget alert at 80% of 5 USD a month.
+
+**The main risk** is a flood of bot traffic. The budget only sends an email, it does not stop spending.
+CloudFront also has a flat-rate Free plan with smaller limits and no overage charges, which would remove this risk.
+
+Sources: [CloudFront](https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/),
+[CloudFront flat-rate plans](https://aws.amazon.com/cloudfront/pricing/),
+[S3](https://aws.amazon.com/s3/pricing/), [WAF](https://aws.amazon.com/waf/pricing/),
+[KMS](https://aws.amazon.com/kms/pricing/), [Budgets](https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/).
 
 ## Remove it
 
