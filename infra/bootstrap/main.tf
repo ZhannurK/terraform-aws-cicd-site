@@ -43,6 +43,30 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "state" {
   }
 }
 
+# ---------- Environments ----------
+
+locals {
+  # Everything that separates one environment from another.
+  environments = {
+    dev = {
+      github_environment = "dev"
+      deploy_role        = "${var.project_name}-deploy-dev"
+      # The prefix must match name_prefix in infra/envs/dev/main.tf.
+      bucket_arn = "arn:aws:s3:::${var.project_name}-dev-site-*"
+      # The key must match the backend block in infra/envs/dev/versions.tf.
+      state_arn = "${aws_s3_bucket.state.arn}/site-dev/terraform.tfstate"
+    }
+    prod = {
+      github_environment = "production"
+      deploy_role        = "${var.project_name}-deploy"
+      # The same rules for infra/envs/prod. The names have no "prod" in them
+      # because the site is older than the second environment.
+      bucket_arn = "arn:aws:s3:::${var.project_name}-site-*"
+      state_arn  = "${aws_s3_bucket.state.arn}/site/terraform.tfstate"
+    }
+  }
+}
+
 # ---------- GitHub Actions access without stored keys ----------
 
 locals {
@@ -58,10 +82,10 @@ locals {
     : data.aws_iam_openid_connect_provider.github[0].arn
   )
 
-  trusted_subjects = {
-    plan   = ["${local.repo_subject}:pull_request", "${local.repo_subject}:ref:refs/heads/main"]
-    deploy = ["${local.repo_subject}:environment:production"]
-  }
+  trusted_subjects = merge(
+    { plan = ["${local.repo_subject}:pull_request", "${local.repo_subject}:ref:refs/heads/main"] },
+    { for env, e in local.environments : env => ["${local.repo_subject}:environment:${e.github_environment}"] },
+  )
 
   trust_policy = {
     for role, subjects in local.trusted_subjects : role => jsonencode({
@@ -101,20 +125,28 @@ resource "aws_iam_role" "plan" {
 }
 
 resource "aws_iam_role" "deploy" {
-  name               = "${var.project_name}-deploy"
-  description        = "Role for approved releases from the production environment"
-  assume_role_policy = local.trust_policy["deploy"]
+  for_each = local.environments
+
+  name               = each.value.deploy_role
+  description        = "Role for releases from the ${each.value.github_environment} environment"
+  assume_role_policy = local.trust_policy[each.key]
+}
+
+moved {
+  from = aws_iam_role.deploy
+  to   = aws_iam_role.deploy["prod"]
 }
 
 # ---------- Permissions ----------
 
 locals {
-  # Buckets the site stack may create. The prefix must match infra/site/main.tf.
-  site_bucket_arn = "arn:aws:s3:::${var.project_name}-site-*"
-  # The key must match the backend block in infra/site/versions.tf.
-  state_object_arn = "${aws_s3_bucket.state.arn}/site/terraform.tfstate"
+  # The plan role reads every environment, a deploy role only its own.
+  readable = merge(
+    { plan = values(local.environments) },
+    { for env, e in local.environments : env => [e] },
+  )
 
-  read_statements = [
+  read_statements = { for role, envs in local.readable : role => [
     {
       Sid      = "FindState"
       Effect   = "Allow"
@@ -125,7 +157,7 @@ locals {
       Sid      = "ReadState"
       Effect   = "Allow"
       Action   = ["s3:GetObject"]
-      Resource = local.state_object_arn
+      Resource = envs[*].state_arn
     },
     {
       Sid    = "ReadSiteBucketSettings"
@@ -139,7 +171,7 @@ locals {
         "s3:ListBucket",
         "s3:ListTagsForResource",
       ]
-      Resource = local.site_bucket_arn
+      Resource = envs[*].bucket_arn
     },
     {
       Sid    = "ReadCloudFront"
@@ -155,20 +187,20 @@ locals {
       ]
       Resource = "*"
     },
-  ]
+  ] }
 
-  write_statements = [
+  write_statements = { for env, e in local.environments : env => [
     {
       Sid      = "WriteState"
       Effect   = "Allow"
       Action   = ["s3:PutObject"]
-      Resource = local.state_object_arn
+      Resource = e.state_arn
     },
     {
       Sid      = "LockState"
       Effect   = "Allow"
       Action   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
-      Resource = "${local.state_object_arn}.tflock"
+      Resource = "${e.state_arn}.tflock"
     },
     {
       Sid    = "ManageSiteBucket"
@@ -182,12 +214,11 @@ locals {
         "s3:PutBucketPolicy",
         "s3:PutBucketPublicAccessBlock",
         "s3:PutBucketTagging",
-        "s3:PutBucketVersioning",
         "s3:PutEncryptionConfiguration",
         "s3:TagResource",
         "s3:UntagResource",
       ]
-      Resource = local.site_bucket_arn
+      Resource = e.bucket_arn
     },
     {
       Sid    = "ManageSiteFiles"
@@ -198,7 +229,7 @@ locals {
         "s3:GetObject",
         "s3:PutObject",
       ]
-      Resource = "${local.site_bucket_arn}/*"
+      Resource = "${e.bucket_arn}/*"
     },
     {
       Sid    = "ManageCloudFront"
@@ -220,7 +251,7 @@ locals {
       ]
       Resource = "*"
     },
-  ]
+  ] }
 }
 
 resource "aws_iam_role_policy" "plan" {
@@ -229,18 +260,25 @@ resource "aws_iam_role_policy" "plan" {
 
   policy = jsonencode({
     Version   = "2012-10-17"
-    Statement = local.read_statements
+    Statement = local.read_statements["plan"]
   })
 }
 
 resource "aws_iam_role_policy" "deploy" {
+  for_each = local.environments
+
   name = "manage-site-stack"
-  role = aws_iam_role.deploy.id
+  role = aws_iam_role.deploy[each.key].id
 
   policy = jsonencode({
     Version   = "2012-10-17"
-    Statement = concat(local.read_statements, local.write_statements)
+    Statement = concat(local.read_statements[each.key], local.write_statements[each.key])
   })
+}
+
+moved {
+  from = aws_iam_role_policy.deploy
+  to   = aws_iam_role_policy.deploy["prod"]
 }
 
 # ---------- Budget ----------

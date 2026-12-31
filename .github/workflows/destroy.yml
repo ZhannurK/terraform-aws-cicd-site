@@ -1,11 +1,16 @@
 name: Destroy
 
-# Removes the site stack. The state bucket and IAM roles stay: see the README.
+# Removes the site from one environment. The state bucket and IAM roles stay: see the README.
 on:
   workflow_dispatch:
     inputs:
+      stack:
+        description: Environment to delete
+        required: true
+        type: choice
+        options: [dev, prod]
       confirm:
-        description: Type "destroy" to delete the site from AWS
+        description: Type the environment name again to delete it from AWS
         required: true
         type: string
 
@@ -22,10 +27,10 @@ defaults:
 
 jobs:
   destroy:
-    if: inputs.confirm == 'destroy'
+    if: inputs.confirm == inputs.stack
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    environment: production
+    environment: ${{ inputs.stack == 'prod' && 'production' || 'dev' }}
     permissions:
       contents: read
       id-token: write
@@ -43,6 +48,7 @@ jobs:
       - name: Destroy
         env:
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          STACK: infra/envs/${{ inputs.stack }}
         run: |
-          terraform -chdir=infra/site init -input=false -backend-config="bucket=$TF_STATE_BUCKET"
-          terraform -chdir=infra/site destroy -input=false -auto-approve
+          terraform -chdir="$STACK" init -input=false -backend-config="bucket=$TF_STATE_BUCKET"
+          terraform -chdir="$STACK" destroy -input=false -auto-approve

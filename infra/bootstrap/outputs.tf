@@ -8,7 +8,12 @@ output "plan_role_arn" {
   value       = aws_iam_role.plan.arn
 }
 
-output "deploy_role_arn" {
-  description = "Value for the AWS_DEPLOY_ROLE_ARN repository variable."
-  value       = aws_iam_role.deploy.arn
+output "dev_deploy_role_arn" {
+  description = "Value for the AWS_DEPLOY_ROLE_ARN variable of the dev environment on GitHub."
+  value       = aws_iam_role.deploy["dev"].arn
+}
+
+output "prod_deploy_role_arn" {
+  description = "Value for the AWS_DEPLOY_ROLE_ARN variable of the production environment on GitHub."
+  value       = aws_iam_role.deploy["prod"].arn
 }
