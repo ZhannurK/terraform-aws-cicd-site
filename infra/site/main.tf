@@ -3,7 +3,9 @@
 resource "aws_s3_bucket" "site" {
   bucket_prefix = "${var.project_name}-site-"
 
-  # Every file can be uploaded again from git, so destroy may empty the bucket.
+  # Every file can be uploaded again from git, so destroy may empty the bucket
+  # and old versions are not kept.
+  # checkov:skip=CKV_AWS_21: Git already keeps the history of every file.
   force_destroy = true
 }
 
@@ -22,14 +24,6 @@ resource "aws_s3_bucket_public_access_block" "site" {
   block_public_policy     = true
   ignore_public_acls      = true
   restrict_public_buckets = true
-}
-
-resource "aws_s3_bucket_versioning" "site" {
-  bucket = aws_s3_bucket.site.id
-
-  versioning_configuration {
-    status = "Enabled"
-  }
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "site" {
